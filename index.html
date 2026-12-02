@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14213d">
+<meta name="description" content="Plan daily activities, record progress and review weekly performance.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<title>My Routine & Performance Tracker</title>
+<style>
+:root{--bg:#f3f5f9;--card:#fff;--ink:#172033;--muted:#64748b;--line:#e2e8f0;--accent:#2457d6;--good:#168653;--bad:#c2413b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{background:#14213d;color:#fff;padding:20px 16px 16px}header h1{font-size:21px;margin:0 0 5px}header p{margin:0;color:#d6deed;font-size:13px}
+main{max-width:760px;margin:auto;padding:14px}
+.tabs{display:flex;gap:7px;overflow:auto;margin:0 0 12px}.tab{border:1px solid var(--line);background:#fff;border-radius:12px;padding:10px 13px;white-space:nowrap;font-weight:650;color:var(--ink)}.tab.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px;box-shadow:0 2px 10px #0f172a08}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px}.muted{color:var(--muted);font-size:13px}.pill{font-size:12px;background:#eef2ff;color:#3349a5;padding:5px 8px;border-radius:99px}
+button,select,input,textarea{font:inherit}button{border:0;border-radius:10px;padding:10px 12px;background:var(--accent);color:white;font-weight:650;cursor:pointer}button.secondary{background:#edf1f7;color:#243047}button.danger{background:#fff0ef;color:#a12d29;border:1px solid #ffd2cf}
+select,input,textarea{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px;background:white;color:var(--ink)}label{display:block;font-size:13px;font-weight:650;margin:9px 0 5px}
+.task{display:grid;grid-template-columns:22px 1fr auto;gap:9px;align-items:start;padding:11px 0;border-bottom:1px solid var(--line)}.task:last-child{border-bottom:0}.task input{width:19px;height:19px;margin:2px 0;accent-color:var(--good)}.task.done .taskname{text-decoration:line-through;color:#8490a3}.time{font-size:12px;color:var(--muted);white-space:nowrap}.taskname{font-weight:650}.tag{font-size:11px;color:#526078}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.stat{background:#f7f9fc;border-radius:12px;padding:12px}.stat b{display:block;font-size:23px}.progress{height:9px;background:#e8edf5;border-radius:99px;overflow:hidden;margin-top:8px}.progress span{height:100%;display:block;background:var(--good);width:0}
+.hidden{display:none!important}.small{font-size:12px}.fieldrow{display:grid;grid-template-columns:1fr 1fr;gap:8px}.notice{background:#fff8e7;border:1px solid #f4dfab;border-radius:12px;padding:11px;font-size:13px;color:#71531b}
+ul{padding-left:20px}h2{font-size:17px;margin:0 0 10px}h3{font-size:14px;margin:12px 0 5px}
+@media(max-width:420px){.grid{grid-template-columns:1fr 1fr}.task{grid-template-columns:22px 1fr}.time{grid-column:2}.fieldrow{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<header><h1>My Routine & Performance Tracker</h1><p>Plan the day · record honestly · review the week</p></header>
+<main>
+<div class="card" id="installCard" style="display:none;margin-bottom:12px"><div class="row"><div><b>Install this app</b><div class="muted">Add your routine tracker to your home screen.</div></div><button id="installBtn">Install</button></div></div>
+<div class="tabs">
+<button class="tab active" data-tab="today">Today</button>
+<button class="tab" data-tab="review">Day-end review</button>
+<button class="tab" data-tab="week">Weekly report</button>
+<button class="tab" data-tab="settings">Edit routine</button>
+</div>
+
+<section id="today">
+ <div class="card">
+  <div class="row"><div><b id="todayDate"></b><div class="muted">Choose the schedule that matches today.</div></div><span class="pill" id="dayTypePill">Working day</span></div>
+  <label for="dayType">Day type</label><select id="dayType"><option value="working">Working / college day</option><option value="off">Non-working day</option></select>
+  <div class="grid" style="margin-top:12px">
+   <div class="stat"><span class="muted">Planned activities</span><b id="plannedCount">0</b></div>
+   <div class="stat"><span class="muted">Completed</span><b id="doneCount">0</b></div>
+  </div>
+  <div class="progress"><span id="todayProgress"></span></div><div class="muted" id="progressText" style="margin-top:6px">0% complete</div>
+ </div>
+ <div class="card"><div class="row"><h2>Today's timetable</h2><button class="secondary" id="notifyBtn">Enable reminders</button></div><div class="muted" id="notifyStatus">Reminders can appear while this page is open and notifications are permitted.</div><div id="taskList"></div></div>
+ <div class="notice">Use the checkbox only after you actually complete an activity. If your plan changes, record it in the day-end review instead of marking it complete.</div>
+</section>
+
+<section id="review" class="hidden">
+ <div class="card"><h2>Day-end check-in</h2><div class="muted">Complete this before sleeping. Your answers are saved on this device.</div>
+ <label>How did today go?</label><select id="dayRating"><option value="5">Excellent – followed the plan well</option><option value="4">Good – most important work completed</option><option value="3" selected>Average – mixed day</option><option value="2">Poor – many activities missed</option><option value="1">Very difficult day</option></select>
+ <label>What were your 3 most important things completed?</label><textarea id="wins" rows="3" placeholder="Write what you actually completed..."></textarea>
+ <label>What did you miss or postpone, and why?</label><textarea id="missed" rows="3" placeholder="Be honest. Mention the reason, not excuses..."></textarea>
+ <label>What distracted you or interrupted your plan?</label><textarea id="distractions" rows="2" placeholder="Example: social media, tiredness, unexpected work..."></textarea>
+ <label>What is one adjustment for tomorrow?</label><textarea id="tomorrow" rows="2" placeholder="One realistic improvement..."></textarea>
+ <button id="saveReview">Save day-end review</button><span class="muted" id="saveMsg" style="margin-left:8px"></span>
+ </div>
+ <div class="card"><h2>Quick reflection</h2><p class="muted">Your completion percentage is calculated from the activity checkboxes. Your written reflection helps explain the result.</p><button class="secondary" id="goToday">Back to today's activities</button></div>
+</section>
+
+<section id="week" class="hidden">
+ <div class="card"><h2>Weekly performance report</h2><div class="muted" id="weekRange"></div>
+ <div class="grid" style="margin-top:12px">
+  <div class="stat"><span class="muted">Activities planned</span><b id="wPlanned">0</b></div>
+  <div class="stat"><span class="muted">Activities completed</span><b id="wDone">0</b></div>
+  <div class="stat"><span class="muted">Completion rate</span><b id="wRate">0%</b></div>
+  <div class="stat"><span class="muted">Daily reviews</span><b id="wReviews">0/7</b></div>
+ </div>
+ <div class="progress"><span id="weekProgress"></span></div>
+ <h3>Day-by-day consistency</h3><div id="weekDays"></div>
+ <h3>What went well</h3><div id="weekWins" class="muted">No reviews saved yet.</div>
+ <h3>Repeated obstacles / improvement points</h3><div id="weekIssues" class="muted">No reviews saved yet.</div>
+ <button id="exportBtn" class="secondary">Export my data (JSON)</button> <button id="importBtn" class="secondary">Import backup</button><input id="importFile" type="file" accept="application/json,.json" style="display:none">
+ </div>
+</section>
+
+<section id="settings" class="hidden">
+ <div class="card"><h2>Edit your routine</h2><div class="notice">I entered the activities I could read from your handwritten pages. A few time gaps and unclear words are left for you to correct. These are editable templates; changing a template won't erase earlier daily records.</div>
+ <label>Schedule to edit</label><select id="editType"><option value="working">Working / college day</option><option value="off">Non-working day</option></select>
+ <div id="editList"></div>
+ <h3>Add an activity</h3><div class="fieldrow"><div><label>Start</label><input type="time" id="newStart" value="18:00"></div><div><label>End</label><input type="time" id="newEnd" value="18:30"></div></div>
+ <label>Activity</label><input id="newName" placeholder="e.g. Embedded C practice">
+ <button id="addTask" style="margin-top:10px">Add to routine</button>
+ </div>
+ <div class="card"><h2>Data and reminders</h2><p class="muted">Your records are stored in this browser on this device. Export regularly to keep a backup. Clearing browser data may erase them.</p><button class="danger" id="resetBtn">Reset all saved records</button></div>
+</section>
+</main>
+<script>
+const initial={
+working:[
+["04:00","04:10","Wake up and freshen up","Morning"],
+["04:10","04:20","Warm-up / preparation for strength training","Fitness"],
+["04:20","04:50","Scheduled strength training","Fitness"],
+["04:50","05:10","Duolingo / Hindi or Japanese / drawing and notes","Skill"],
+["05:10","05:30","Full-body cardio (Mon, Tue, Thu, Sat)","Fitness"],
+["05:30","05:45","Get ready for jogging","Fitness"],
+["05:45","06:15","Jogging","Fitness"],
+["06:30","06:45","Get ready","Morning"],
+["06:45","07:00","Travel / keyboard-music video (15 min)","Travel"],
+["07:00","16:00","College (end time entered as approximate; edit if needed)","College"],
+["16:00","16:30","Free Fire CS rank / training (optional leisure)","Leisure"],
+["16:30","16:50","Monoposto / Real Moto (optional leisure)","Leisure"],
+["16:50","17:30","Keyboard music / dance-step video","Skill"],
+["17:30","17:50","Freshen up / pull-up training","Fitness"],
+["17:50","18:10","Cricket / football drills","Sports"],
+["18:10","18:45","Programming homework","Career"],
+["18:45","19:00","New drill notes / physical-activity notes","Review"],
+["19:00","19:30","Tuition","Tuition"],
+["19:30","20:00","Dance steps / keyboard practice / drawing / chess / carrom","Skill"],
+["20:00","20:20","Practice stances and kicks","Martial arts"],
+["20:20","20:30","Dinner","Personal"],
+["20:30","21:00","Courses / videos / practical work","Learning"],
+["21:00","21:30","Sleep preparation","Rest"],
+["21:30","04:00","Sleep","Rest"]
+],
+off:[
+["04:00","04:10","Wake up and freshen up","Morning"],
+["04:10","04:50","Mobility workout / speed work / agility","Fitness"],
+["04:50","05:30","New workout notes","Review"],
+["05:30","06:30","Programming / embedded programming","Career"],
+["06:30","08:00","C / DSA / development practice (handwritten abbreviation unclear)","Career"],
+["08:00","09:00","Courses / PCB design practical learning","Learning"],
+["09:00","12:00","Academic work","Academic"],
+["12:30","13:30","Lunch / break","Personal"],
+["13:30","14:30","Project work","Project"],
+["14:30","15:30","Chess or carrom","Skill"],
+["15:30","16:00","Racing theory / gaming (optional leisure)","Leisure"],
+["16:00","16:30","Sports drill","Sports"],
+["16:30","17:00","Tuition preparation for the week","Tuition"],
+["17:00","18:00","Skills and learning of the week","Learning"],
+["18:00","19:00","ESD / ESP / PCB design training (time inferred; edit if needed)","Learning"],
+["19:00","19:30","Tuition","Tuition"],
+["19:30","20:00","Duolingo / notes revision","Skill"],
+["20:00","21:00","Drawing / next-week work (choose one)","Skill"],
+["21:00","04:00","Sleep / wind down (adjust bedtime if needed)","Rest"]
+]};
+const KEY="routineTrackerV1";
+let state=JSON.parse(localStorage.getItem(KEY)||"null")||{templates:initial,days:{},reviews:{}};
+let selectedDayType="working";
+const todayKey=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`};
+const fmtDate=s=>new Date(s+"T12:00:00").toLocaleDateString(undefined,{weekday:"short",day:"numeric",month:"short",year:"numeric"});
+function makeId(){return "act-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,8)}
+// Give every activity a permanent ID. This prevents checkboxes shifting when tasks are added or removed.
+Object.keys(state.templates).forEach(type=>state.templates[type].forEach(t=>{if(!t[4])t[4]=makeId()}));
+// Migrate older index-based checkboxes to permanent activity IDs.
+Object.keys(state.days||{}).forEach(k=>{
+ const d=state.days[k];d.checks=d.checks||{};
+ const ts=state.templates[d.type]||[];
+ Object.keys(d.checks).forEach(key=>{if(/^\\d+$/.test(key)){const task=ts[+key];if(task&&d.checks[key])d.checks[task[4]]=true;delete d.checks[key]}});
+ if(!d.taskSnapshot)d.taskSnapshot=ts.map(t=>t.slice());
+});
+function save(){localStorage.setItem(KEY,JSON.stringify(state))}
+function getDay(k=todayKey()){return state.days[k]||(state.days[k]={type:selectedDayType,checks:{},taskSnapshot:(state.templates[selectedDayType]||state.templates.working).map(t=>t.slice())})}
+function tasksFor(k=todayKey()){const d=getDay(k);return d.taskSnapshot||state.templates[d.type]||state.templates.working}
+function renderToday(){
+ const k=todayKey(),d=getDay(k);selectedDayType=d.type;document.getElementById("todayDate").textContent=fmtDate(k);
+ document.getElementById("dayType").value=d.type;document.getElementById("dayTypePill").textContent=d.type==="working"?"Working day":"Non-working day";
+ const tasks=tasksFor(k);let done=tasks.filter(t=>d.checks[t[4]]).length;
+ document.getElementById("plannedCount").textContent=tasks.length;document.getElementById("doneCount").textContent=done;
+ const pct=tasks.length?Math.round(done/tasks.length*100):0;document.getElementById("todayProgress").style.width=pct+"%";document.getElementById("progressText").textContent=pct+"% complete";
+ document.getElementById("taskList").innerHTML=tasks.map(t=>`<div class="task ${d.checks[t[4]]?"done":""}"><input type="checkbox" data-id="${t[4]}" ${d.checks[t[4]]?"checked":""}><div><div class="taskname">${esc(t[2])}</div><div class="tag">${esc(t[3]||"Activity")}</div></div><div class="time">${t[0]}–${t[1]}</div></div>`).join("");
+ document.querySelectorAll("#taskList input").forEach(el=>el.addEventListener("change",e=>{let x=getDay();x.type=selectedDayType;x.checks[e.target.dataset.id]=e.target.checked;state.days[k]=x;save();renderToday()}));
+}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+document.getElementById("dayType").onchange=e=>{selectedDayType=e.target.value;let d=getDay();d.type=selectedDayType;d.checks={};d.taskSnapshot=(state.templates[selectedDayType]||state.templates.working).map(t=>t.slice());state.days[todayKey()]=d;save();renderToday()};
+function showTab(name){document.querySelectorAll("section").forEach(s=>s.classList.add("hidden"));document.getElementById(name).classList.remove("hidden");document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===name));if(name==="week")renderWeek();if(name==="settings")renderEditor()}
+document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
+document.getElementById("goToday").onclick=()=>showTab("today");
+document.getElementById("saveReview").onclick=()=>{state.reviews[todayKey()]={rating:+document.getElementById("dayRating").value,wins:document.getElementById("wins").value,missed:document.getElementById("missed").value,distractions:document.getElementById("distractions").value,tomorrow:document.getElementById("tomorrow").value};save();document.getElementById("saveMsg").textContent="Saved for today ✓";};
+function weekKeys(){let now=new Date(),day=(now.getDay()+6)%7,m=new Date(now);m.setDate(now.getDate()-day);return Array.from({length:7},(_,i)=>{let d=new Date(m);d.setDate(m.getDate()+i);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`})}
+function renderWeek(){let keys=weekKeys(),p=0,c=0,r=0,wins=[],issues=[];keys.forEach(k=>{let d=state.days[k];if(d){let ts=d.taskSnapshot||state.templates[d.type]||[];p+=ts.length;c+=ts.filter(t=>d.checks[t[4]]).length}let rv=state.reviews[k];if(rv){r++;if(rv.wins.trim())wins.push(fmtDate(k)+": "+rv.wins);if(rv.missed.trim()||rv.distractions.trim())issues.push(fmtDate(k)+": "+[rv.missed,rv.distractions].filter(Boolean).join(" / ")+"; next: "+rv.tomorrow)}});let rate=p?Math.round(c/p*100):0;document.getElementById("weekRange").textContent=fmtDate(keys[0])+" – "+fmtDate(keys[6]);document.getElementById("wPlanned").textContent=p;document.getElementById("wDone").textContent=c;document.getElementById("wRate").textContent=rate+"%";document.getElementById("wReviews").textContent=r+"/7";document.getElementById("weekProgress").style.width=rate+"%";document.getElementById("weekDays").innerHTML=keys.map(k=>{let d=state.days[k],rv=state.reviews[k],ts=d?(d.taskSnapshot||state.templates[d.type]):[],n=ts?ts.length:0,done=ts?ts.filter(t=>d.checks[t[4]]).length:0,pc=n?Math.round(done/n*100):0;return `<div style="padding:8px 0;border-bottom:1px solid var(--line)"><div class="row"><b>${fmtDate(k)}</b><span class="muted">${n?done+"/"+n+" · "+pc+"%":"No activity data"} ${rv?"· review saved":""}</span></div><div class="progress"><span style="width:${pc}%"></span></div></div>`}).join("");document.getElementById("weekWins").innerHTML=wins.length?wins.map(esc).join("<br>"):"No reviews saved yet.";document.getElementById("weekIssues").innerHTML=issues.length?issues.map(esc).join("<br>"):"No reviews saved yet."}
+function renderEditor(){let type=document.getElementById("editType").value,arr=state.templates[type];document.getElementById("editList").innerHTML=arr.map((t,i)=>`<div class="task"><div class="time">${t[0]}–${t[1]}</div><div><div class="taskname">${esc(t[2])}</div><div class="tag">${esc(t[3])}</div><button class="secondary small" data-edit="${i}" style="margin-top:6px">Edit</button> <button class="danger small" data-del="${i}" style="margin-top:6px">Remove</button></div></div>`).join("");document.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{const removed=arr.splice(+b.dataset.del,1)[0];const k=todayKey(),d=state.days[k];if(d&&d.type===type&&d.taskSnapshot)d.taskSnapshot=d.taskSnapshot.filter(t=>t[4]!==removed[4]);save();renderEditor();renderToday()});document.querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>{let i=+b.dataset.edit,t=arr[i],a=prompt("Start time (HH:MM)",t[0]);if(a===null)return;let z=prompt("End time (HH:MM)",t[1]);if(z===null)return;let n=prompt("Activity name",t[2]);if(n===null)return;t[0]=a;t[1]=z;t[2]=n;const k=todayKey(),d=state.days[k];if(d&&d.type===type&&d.taskSnapshot){const snap=d.taskSnapshot.find(x=>x[4]===t[4]);if(snap){snap[0]=a;snap[1]=z;snap[2]=n}}save();renderEditor();renderToday()})}
+document.getElementById("editType").onchange=renderEditor;
+document.getElementById("addTask").onclick=()=>{let s=document.getElementById("newStart").value,e=document.getElementById("newEnd").value,n=document.getElementById("newName").value.trim();if(!s||!e||!n){alert("Enter start time, end time and activity.");return}const type=document.getElementById("editType").value;const added=[s,e,n,"Added",makeId()];state.templates[type].push(added);state.templates[type].sort((a,b)=>a[0].localeCompare(b[0]));const k=todayKey(),d=state.days[k];if(d&&d.type===type&&d.taskSnapshot){d.taskSnapshot.push(added.slice());d.taskSnapshot.sort((a,b)=>a[0].localeCompare(b[0]))}save();document.getElementById("newName").value="";renderEditor();renderToday()};
+document.getElementById("exportBtn").onclick=()=>{let blob=new Blob([JSON.stringify(state,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="my-routine-performance-backup.json";a.click();URL.revokeObjectURL(url)};
+document.getElementById("importBtn").onclick=()=>document.getElementById("importFile").click();
+document.getElementById("importFile").onchange=async e=>{const file=e.target.files[0];if(!file)return;try{const imported=JSON.parse(await file.text());if(!imported||!imported.templates||!imported.days||!imported.reviews)throw new Error("This file is not a routine tracker backup.");if(!confirm("Import this backup and replace the records currently stored in this app? Export the current data first if you need it.")){e.target.value="";return}state=imported;Object.keys(state.templates).forEach(type=>state.templates[type].forEach(t=>{if(!t[4])t[4]=makeId()}));Object.keys(state.days||{}).forEach(k=>{const d=state.days[k];d.checks=d.checks||{};if(!d.taskSnapshot)d.taskSnapshot=(state.templates[d.type]||state.templates.working).map(t=>t.slice())});save();renderToday();renderEditor();renderWeek();alert("Backup imported successfully.")}catch(err){alert("Could not import backup: "+err.message)}e.target.value=""};
+document.getElementById("resetBtn").onclick=()=>{if(confirm("Delete all saved daily checklists and reviews on this device? This cannot be undone.")){state={templates:initial,days:{},reviews:{}};save();renderEditor();renderToday();renderWeek()}};
+let deferredInstallPrompt=null;
+const installCard=document.getElementById("installCard");
+window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferredInstallPrompt=e;installCard.style.display="block"});
+document.getElementById("installBtn").onclick=async()=>{if(!deferredInstallPrompt)return;deferredInstallPrompt.prompt();await deferredInstallPrompt.userChoice;deferredInstallPrompt=null;installCard.style.display="none"};
+window.addEventListener("appinstalled",()=>{installCard.style.display="none"});
+if("serviceWorker" in navigator && location.protocol.startsWith("http")){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(err=>console.log("Service worker registration failed",err)))}
+let reminderTimer=null;
+document.getElementById("notifyBtn").onclick=async()=>{if(!("Notification"in window)){document.getElementById("notifyStatus").textContent="This browser does not support web notifications.";return}let p=await Notification.requestPermission();document.getElementById("notifyStatus").textContent=p==="granted"?"Notifications enabled. Keep this page open for in-page reminders.":"Notification permission not granted."};
+function checkReminders(){if(!("Notification"in window)||Notification.permission!=="granted")return;let now=new Date(),hm=now.toTimeString().slice(0,5),k=todayKey(),d=getDay(),ts=tasksFor(k);ts.forEach((t,i)=>{let id=k+"-"+i;if(t[0]===hm&&!d.checks[t[4]]&&sessionStorage.getItem("rem-"+id)!=="1"){new Notification("Next activity: "+t[2],{body:"Scheduled "+t[0]+"–"+t[1]+". Open your routine tracker to mark it done."});sessionStorage.setItem("rem-"+id,"1")}})}
+document.getElementById("dayRating").value="3";
+save();
+renderToday();setInterval(checkReminders,20000);
+</script>
+</body></html>
